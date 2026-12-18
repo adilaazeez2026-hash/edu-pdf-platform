@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Textbooks — EduVault</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --secondary: #0f172a;
+      --accent: #0d9488;
+      --danger: #dc2626;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header & Nav */
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--secondary);
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      font-size: 0.95rem;
+    }
+
+    nav a:hover { background: #eff6ff; color: var(--primary); }
+    nav a.active { background: var(--primary); color: #ffffff; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #0f766e; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.82rem; }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.9rem;
+      color: var(--secondary);
+    }
+
+    .page-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Admin Panel */
+    .admin-panel {
+      display: none;
+      background: #ffffff;
+      border: 2px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.8rem;
+      box-shadow: var(--shadow);
+    }
+
+    .admin-panel.visible { display: block; }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      margin-bottom: 1.2rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .admin-badge {
+      background: #dbeafe;
+      color: var(--primary-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .csv-bar {
+      margin-top: 1.2rem;
+      padding-top: 1.1rem;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+    }
+
+    .csv-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .status-msg {
+      margin-top: 0.8rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .status-msg.error { color: var(--danger); }
+
+    /* Filter Bar */
+    .filter-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    .filter-grid .search-box {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 640px) {
+      .filter-grid .search-box { grid-column: span 1; }
+    }
+
+    .results-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    /* Thumbnail Card Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1.4rem;
+    }
+
+    .pdf-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pdf-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary);
+    }
+
+    .thumb-link {
+      display: block;
+      position: relative;
+      background: #e2e8f0;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      text-decoration: none;
+    }
+
+    .thumb-link img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .pdf-card:hover .thumb-link img {
+      transform: scale(1.03);
+    }
+
+    .thumb-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .thumb-link:hover .thumb-overlay { opacity: 1; }
+
+    .card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 0.5rem;
+      line-height: 1.35;
+    }
+
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .tag {
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .tag.class-tag { background: #dbeafe; color: var(--primary-dark); }
+
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .admin-card-btns {
+      display: none;
+      gap: 0.35rem;
+    }
+
+    body.is-admin .admin-card-btns {
+      display: flex;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      background: #fff;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    /* Login Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 390px;
+      border-radius: var(--radius);
+      padding: 1.6rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-box h3 {
+      margin-bottom: 0.4rem;
+      color: var(--secondary);
+    }
+
+    .modal-box p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .modal-box .form-group { margin-bottom: 0.9rem; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    footer {
+      background: var(--secondary);
+      color: #94a3b8;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.88rem;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="brand">
+        <span class="brand-icon">📚</span>
+        <span>EduVault</span>
+      </a>
+      <div class="nav-right">
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="textbooks.html" class="active">Textbooks</a>
+          <a href="notes.html">Notes</a>
+        </nav>
+        <button id="auth-btn" class="btn btn-outline btn-sm">🔒 Admin Login</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <div>
+        <h1>📖 Textbooks Library</h1>
+        <p>Click any textbook thumbnail to open the PDF directly in Google Drive.</p>
+      </div>
+    </div>
+
+    <!-- Admin Panel (Visible Only When Logged In) -->
+    <section id="admin-panel" class="admin-panel">
+      <div class="admin-header">
+        <div>
+          <h2 id="form-heading" style="font-size:1.2rem; color:var(--secondary);">Add New Textbook</h2>
+        </div>
+        <span id="admin-email-badge" class="admin-badge">Admin</span>
+      </div>
+
+      <form id="textbook-form">
+        <input type="hidden" id="edit-doc-id" value="" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-title">Book Title *</label>
+            <input type="text" id="f-title" required placeholder="e.g., Mathematics Part I" />
+          </div>
+          <div class="form-group">
+            <label for="f-class">Class *</label>
+            <input type="text" id="f-class" required placeholder="e.g., Class 10" />
+          </div>
+          <div class="form-group">
+            <label for="f-subject">Subject *</label>
+            <input type="text" id="f-subject" required placeholder="e.g., Mathematics" />
+          </div>
+          <div class="form-group">
+            <label for="f-language">Language *</label>
+            <input type="text" id="f-language" required placeholder="e.g., English" />
+          </div>
+          <div class="form-group">
+            <label for="f-publication">Publication</label>
+            <input type="text" id="f-publication" placeholder="e.g., NCERT / SCERT" />
+          </div>
+          <div class="form-group">
+            <label for="f-year">Year</label>
+            <input type="text" id="f-year" placeholder="e.g., 2026" />
+          </div>
+          <div class="form-group">
+            <label for="f-pdfUrl">Google Drive PDF Link *</label>
+            <input type="url" id="f-pdfUrl" required placeholder="https://drive.google.com/file/d/..." />
+          </div>
+          <div class="form-group">
+            <label for="f-coverUrl">Custom Thumbnail URL (Optional)</label>
+            <input type="url" id="f-coverUrl" placeholder="Leave blank for auto PDF cover" />
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" id="save-btn" class="btn btn-primary">➕ Save Textbook</button>
+          <button type="button" id="cancel-edit-btn" class="btn btn-outline" style="display:none;">Cancel Edit</button>
+        </div>
+      </form>
+
+      <!-- CSV Bulk Upload -->
+      <div class="csv-bar">
+        <div>
+          <strong style="font-size:0.92rem;">CSV Bulk Upload</strong>
+          <p style="font-size:0.82rem; color:var(--muted);">Upload multiple textbooks at once (duplicates are skipped automatically).</p>
+        </div>
+        <div class="csv-controls">
+          <button type="button" id="download-template-btn" class="btn btn-outline btn-sm">⬇️ Download CSV Template</button>
+          <input type="file" id="csv-file-input" accept=".csv" style="font-size:0.85rem; max-width:210px;" />
+          <button type="button" id="upload-csv-btn" class="btn btn-accent btn-sm">⬆️ Import CSV</button>
+        </div>
+      </div>
+
+      <div id="admin-status" class="status-msg"></div>
+    </section>
+
+    <!-- Multi-Criteria Filter Bar -->
+    <section class="filter-card">
+      <div class="filter-grid">
+        <div class="form-group search-box">
+          <label for="filter-search">Search Title</label>
+          <input type="text" id="filter-search" placeholder="Type book name, subject, or publication..." />
+        </div>
+        <div class="form-group">
+          <label for="filter-class">Class</label>
+          <select id="filter-class"><option value="">All Classes</option></select>
+        </div>
+        <div class="form-group">
+          <label for="filter-subject">Subject</label>
+          <select id="filter-subject"><option value="">All Subjects</option></select>
+        </div>
+        <div class="form-group">
+          <label for="filter-language">Language</label>
+          <select id="filter-language"><option value="">All Languages</option></select>
+        </div>
+        <div class="form-group">
+          <label for="filter-publication">Publication</label>
+          <select id="filter-publication"><option value="">All Publications</option></select>
+        </div>
+        <div class="form-group">
+          <label for="filter-year">Year</label>
+          <select id="filter-year"><option value="">All Years</option></select>
+        </div>
+        <div>
+          <button type="button" id="reset-filters-btn" class="btn btn-outline" style="width:100%;">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="results-bar">
+      <span id="results-count">Loading textbooks...</span>
+    </div>
+
+    <!-- Textbooks Grid -->
+    <section id="cards-grid" class="cards-grid"></section>
+  </main>
+
+  <!-- Admin Login Modal -->
+  <div id="login-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3>Admin Login</h3>
+      <p>Sign in with your Firebase Admin account to add, edit, or delete textbooks.</p>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required />
+        </div>
+        <div id="login-error" class="status-msg error" style="margin-top:0.3rem;"></div>
+        <div class="modal-actions">
+          <button type="button" id="close-modal-btn" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    &copy; <span id="year"></span> EduVault Educational Platform.
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBDEuWHmgGHHti1G8I-qVOt3bhcdUT6_EM",
+  authDomain: "edu-pdf-platform.firebaseapp.com",
+  projectId: "edu-pdf-platform",
+  storageBucket: "edu-pdf-platform.firebasestorage.app",
+  messagingSenderId: "15898563667",
+  appId: "1:15898563667:web:d9167078f6cc329d6fe2a6",
+  measurementId: "G-R9W2W9PHSE"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+    const PAGE_TYPE = "Textbook";
+    let allItems = [];
+    let currentUser = null;
+
+    // DOM Elements
+    const authBtn = document.getElementById("auth-btn");
+    const adminPanel = document.getElementById("admin-panel");
+    const adminEmailBadge = document.getElementById("admin-email-badge");
+    const adminStatus = document.getElementById("admin-status");
+    const loginModal = document.getElementById("login-modal");
+    const loginForm = document.getElementById("login-form");
+    const loginError = document.getElementById("login-error");
+    const cardsGrid = document.getElementById("cards-grid");
+    const resultsCount = document.getElementById("results-count");
+
+    // Check placeholder config
+    if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+      resultsCount.textContent = "Firebase not configured yet.";
+      cardsGrid.innerHTML = `<div class="empty-state">Paste your <strong>firebaseConfig</strong> inside <code>textbooks.html</code> to connect your database.</div>`;
+    } else {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      const auth = getAuth(app);
+
+      // Auth State Listener
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          document.body.classList.add("is-admin");
+          adminPanel.classList.add("visible");
+          adminEmailBadge.textContent = `Logged in: ${user.email}`;
+          authBtn.textContent = "🚪 Logout";
+        } else {
+          document.body.classList.remove("is-admin");
+          adminPanel.classList.remove("visible");
+          authBtn.textContent = "🔒 Admin Login";
+        }
+      });
+
+      // Auth Button Click
+      authBtn.addEventListener("click", async () => {
+        if (currentUser) {
+          await signOut(auth);
+        } else {
+          loginError.textContent = "";
+          loginModal.classList.add("open");
+        }
+      });
+
+      document.getElementById("close-modal-btn").addEventListener("click", () => {
+        loginModal.classList.remove("open");
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        loginError.textContent = "";
+        const email = document.getElementById("login-email").value.trim();
+        const password = document.getElementById("login-password").value;
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          loginModal.classList.remove("open");
+          loginForm.reset();
+        } catch (err) {
+          loginError.textContent = "Login failed: " + err.message;
+        }
+      });
+
+      // Helper: Extract Google Drive File ID
+      function extractDriveId(url) {
+        if (!url) return null;
+        const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        return match ? match[1] : null;
+      }
+
+      function getThumbnailUrl(item) {
+        if (item.coverUrl && item.coverUrl.trim()) return item.coverUrl.trim();
+        const driveId = extractDriveId(item.pdfUrl);
+        if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w800`;
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+          `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400'><rect width='100%' height='100%' fill='#e2e8f0'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#475569' font-family='sans-serif' font-size='20' font-weight='bold'>PDF Document</text></svg>`
+        );
+      }
+
+      // Load Textbooks from Firestore
+      async function loadItems() {
+        resultsCount.textContent = "Loading textbooks...";
+        try {
+          const q = query(collection(db, "materials"), where("type", "==", PAGE_TYPE));
+          const snapshot = await getDocs(q);
+          allItems = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          allItems.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+          populateFilterDropdowns();
+          renderCards();
+        } catch (err) {
+          resultsCount.textContent = "Error loading textbooks.";
+          cardsGrid.innerHTML = `<div class="empty-state">Error: ${err.message}</div>`;
+        }
+      }
+
+      // Auto-populate Filter Dropdowns
+      function populateFilterDropdowns() {
+        const fields = [
+          { id: "filter-class", key: "class", label: "All Classes" },
+          { id: "filter-subject", key: "subject", label: "All Subjects" },
+          { id: "filter-language", key: "language", label: "All Languages" },
+          { id: "filter-publication", key: "publication", label: "All Publications" },
+          { id: "filter-year", key: "year", label: "All Years" }
+        ];
+
+        fields.forEach(({ id, key, label }) => {
+          const select = document.getElementById(id);
+          const currentVal = select.value;
+          const values = [...new Set(allItems.map((i) => (i[key] || "").trim()).filter(Boolean))].sort();
+          select.innerHTML = `<option value="">${label}</option>` +
+            values.map((v) => `<option value="${v}">${v}</option>`).join("");
+          select.value = values.includes(currentVal) ? currentVal : "";
+        });
+      }
+
+      // Filter & Render Cards
+      function renderCards() {
+        const search = document.getElementById("filter-search").value.trim().toLowerCase();
+        const fClass = document.getElementById("filter-class").value;
+        const fSubject = document.getElementById("filter-subject").value;
+        const fLang = document.getElementById("filter-language").value;
+        const fPub = document.getElementById("filter-publication").value;
+        const fYear = document.getElementById("filter-year").value;
+
+        const filtered = allItems.filter((item) => {
+          if (fClass && item.class !== fClass) return false;
+          if (fSubject && item.subject !== fSubject) return false;
+          if (fLang && item.language !== fLang) return false;
+          if (fPub && item.publication !== fPub) return false;
+          if (fYear && String(item.year) !== fYear) return false;
+          if (search) {
+            const hay = `${item.title} ${item.class} ${item.subject} ${item.language} ${item.publication} ${item.year}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+
+        resultsCount.textContent = `Showing ${filtered.length} of ${allItems.length} textbook(s)`;
+
+        if (filtered.length === 0) {
+          cardsGrid.innerHTML = `<div class="empty-state">No textbooks match your current filters.</div>`;
+          return;
+        }
+
+        cardsGrid.innerHTML = filtered.map((item) => {
+          const thumb = getThumbnailUrl(item);
+          return `
+            <article class="pdf-card">
+              <a class="thumb-link" href="${item.pdfUrl}" target="_blank" rel="noopener noreferrer" title="Open PDF">
+                <img src="${thumb}" alt="${item.title}" loading="lazy" />
+                <div class="thumb-overlay">📄 Open PDF</div>
+              </a>
+              <div class="card-body">
+                <h3 class="card-title">${item.title}</h3>
+                <div class="meta-tags">
+                  ${item.class ? `<span class="tag class-tag">${item.class}</span>` : ""}
+                  ${item.subject ? `<span class="tag">${item.subject}</span>` : ""}
+                  ${item.language ? `<span class="tag">${item.language}</span>` : ""}
+                  ${item.publication ? `<span class="tag">${item.publication}</span>` : ""}
+                  ${item.year ? `<span class="tag">${item.year}</span>` : ""}
+                </div>
+                <div class="card-footer">
+                  <a href="${item.pdfUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open PDF</a>
+                  <div class="admin-card-btns">
+                    <button class="btn btn-outline btn-sm edit-btn" data-id="${item.id}">Edit</button>
+                    <button class="btn btn-danger btn-sm delete-btn" data-id="${item.id}">Delete</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        // Attach Edit / Delete Listeners
+        document.querySelectorAll(".edit-btn").forEach((btn) => {
+          btn.addEventListener("click", () => startEdit(btn.dataset.id));
+        });
+        document.querySelectorAll(".delete-btn").forEach((btn) => {
+          btn.addEventListener("click", () => handleDelete(btn.dataset.id));
+        });
+      }
+
+      // Filter Event Listeners
+      ["filter-search", "filter-class", "filter-subject", "filter-language", "filter-publication", "filter-year"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderCards);
+        document.getElementById(id).addEventListener("change", renderCards);
+      });
+
+      document.getElementById("reset-filters-btn").addEventListener("click", () => {
+        ["filter-search", "filter-class", "filter-subject", "filter-language", "filter-publication", "filter-year"].forEach((id) => {
+          document.getElementById(id).value = "";
+        });
+        renderCards();
+      });
+
+      // Add / Edit Form Submit
+      const form = document.getElementById("textbook-form");
+      const editDocIdInput = document.getElementById("edit-doc-id");
+      const formHeading = document.getElementById("form-heading");
+      const saveBtn = document.getElementById("save-btn");
+      const cancelEditBtn = document.getElementById("cancel-edit-btn");
+
+      function resetFormMode() {
+        form.reset();
+        editDocIdInput.value = "";
+        formHeading.textContent = "Add New Textbook";
+        saveBtn.textContent = "➕ Save Textbook";
+        cancelEditBtn.style.display = "none";
+      }
+
+      cancelEditBtn.addEventListener("click", resetFormMode);
+
+      function startEdit(id) {
+        const item = allItems.find((i) => i.id === id);
+        if (!item) return;
+        editDocIdInput.value = item.id;
+        document.getElementById("f-title").value = item.title || "";
+        document.getElementById("f-class").value = item.class || "";
+        document.getElementById("f-subject").value = item.subject || "";
+        document.getElementById("f-language").value = item.language || "";
+        document.getElementById("f-publication").value = item.publication || "";
+        document.getElementById("f-year").value = item.year || "";
+        document.getElementById("f-pdfUrl").value = item.pdfUrl || "";
+        document.getElementById("f-coverUrl").value = item.coverUrl || "";
+
+        formHeading.textContent = "Edit Textbook";
+        saveBtn.textContent = "💾 Update Textbook";
+        cancelEditBtn.style.display = "inline-flex";
+        adminPanel.scrollIntoView({ behavior: "smooth" });
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        adminStatus.className = "status-msg";
+        adminStatus.textContent = "Saving...";
+
+        const payload = {
+          type: PAGE_TYPE,
+          title: document.getElementById("f-title").value.trim(),
+          class: document.getElementById("f-class").value.trim(),
+          subject: document.getElementById("f-subject").value.trim(),
+          language: document.getElementById("f-language").value.trim(),
+          publication: document.getElementById("f-publication").value.trim(),
+          year: document.getElementById("f-year").value.trim(),
+          pdfUrl: document.getElementById("f-pdfUrl").value.trim(),
+          coverUrl: document.getElementById("f-coverUrl").value.trim(),
+          updatedAt: serverTimestamp()
+        };
+
+        try {
+          const editId = editDocIdInput.value;
+          if (editId) {
+            await updateDoc(doc(db, "materials", editId), payload);
+            adminStatus.textContent = "✅ Textbook updated successfully.";
+          } else {
+            payload.createdAt = serverTimestamp();
+            await addDoc(collection(db, "materials"), payload);
+            adminStatus.textContent = "✅ Textbook added successfully.";
+          }
+          resetFormMode();
+          await loadItems();
+        } catch (err) {
+          adminStatus.className = "status-msg error";
+          adminStatus.textContent = "Error saving: " + err.message;
+        }
+      });
+
+      // Delete Textbook
+      async function handleDelete(id) {
+        if (!confirm("Are you sure you want to delete this textbook?")) return;
+        try {
+          await deleteDoc(doc(db, "materials", id));
+          adminStatus.className = "status-msg";
+          adminStatus.textContent = "🗑️ Textbook deleted.";
+          await loadItems();
+        } catch (err) {
+          adminStatus.className = "status-msg error";
+          adminStatus.textContent = "Error deleting: " + err.message;
+        }
+      }
+
+      // Download CSV Template
+      document.getElementById("download-template-btn").addEventListener("click", () => {
+        const csvContent =
+          "Title,Class,Subject,Language,Publication,Year,PDF_URL,Cover_URL\n" +
+          "\"Mathematics Part I\",\"Class 10\",\"Mathematics\",\"English\",\"NCERT\",\"2026\",\"https://drive.google.com/file/d/YOUR_FILE_ID/view\",\"\"\n";
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "textbooks_template.csv";
+        link.click();
+      });
+
+      // Simple RFC-4180 CSV Row Parser
+      function parseCSVLine(line) {
+        const result = [];
+        let current = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          if (char === '"' && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else if (char === '"') {
+            inQuotes = !inQuotes;
+          } else if (char === "," && !inQuotes) {
+            result.push(current.trim());
+            current = "";
+          } else {
+            current += char;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      // CSV Bulk Import with Duplicate Skipping
+      document.getElementById("upload-csv-btn").addEventListener("click", async () => {
+        const fileInput = document.getElementById("csv-file-input");
+        const file = fileInput.files[0];
+        if (!file) {
+          adminStatus.className = "status-msg error";
+          adminStatus.textContent = "Please select a CSV file first.";
+          return;
+        }
+
+        adminStatus.className = "status-msg";
+        adminStatus.textContent = "Importing CSV...";
+
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length < 2) {
+          adminStatus.className = "status-msg error";
+          adminStatus.textContent = "CSV file has no data rows.";
+          return;
+        }
+
+        const existingKeys = new Set(
+          allItems.map((i) => `${(i.title || "").toLowerCase()}|${(i.class || "").toLowerCase()}|${(i.subject || "").toLowerCase()}`)
+        );
+
+        let added = 0;
+        let skipped = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCSVLine(lines[i]);
+          const [title, cls, subject, language, publication, year, pdfUrl, coverUrl] = cols;
+          if (!title || !pdfUrl) {
+            skipped++;
+            continue;
+          }
+
+          const key = `${title.toLowerCase()}|${(cls || "").toLowerCase()}|${(subject || "").toLowerCase()}`;
+          if (existingKeys.has(key)) {
+            skipped++;
+            continue;
+          }
+
+          await addDoc(collection(db, "materials"), {
+            type: PAGE_TYPE,
+            title,
+            class: cls || "",
+            subject: subject || "",
+            language: language || "",
+            publication: publication || "",
+            year: year || "",
+            pdfUrl,
+            coverUrl: coverUrl || "",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+
+          existingKeys.add(key);
+          added++;
+        }
+
+        fileInput.value = "";
+        adminStatus.textContent = `✅ Import complete: ${added} added, ${skipped} skipped (duplicates or invalid rows).`;
+        await loadItems();
+      });
+
+      // Initial Load
+      loadItems();
+    }
+  </script>
+</body>
+</html>
