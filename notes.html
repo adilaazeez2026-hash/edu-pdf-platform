@@ -533,8 +533,13 @@
             <input type="url" id="f-pdfUrl" required placeholder="https://drive.google.com/file/d/..." />
           </div>
           <div class="form-group">
-            <label for="f-coverUrl">Custom Thumbnail URL (Optional)</label>
-            <input type="url" id="f-coverUrl" placeholder="Leave blank for auto PDF cover" />
+            <label for="f-coverFile">Upload Thumbnail Image (Optional)</label>
+            <input type="file" id="f-coverFile" accept="image/*" />
+            <input type="hidden" id="f-coverUrl" value="" />
+            <div id="cover-preview-wrap" style="display:none; margin-top:0.5rem; align-items:center; gap:0.6rem;">
+              <img id="cover-preview" src="" alt="Preview" style="width:48px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" />
+              <button type="button" id="remove-cover-btn" class="btn btn-danger btn-sm">Remove</button>
+            </div>
           </div>
         </div>
 
@@ -639,15 +644,19 @@
 
     document.getElementById("year").textContent = new Date().getFullYear();
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBDEuWHmgGHHti1G8I-qVOt3bhcdUT6_EM",
-  authDomain: "edu-pdf-platform.firebaseapp.com",
-  projectId: "edu-pdf-platform",
-  storageBucket: "edu-pdf-platform.firebasestorage.app",
-  messagingSenderId: "15898563667",
-  appId: "1:15898563667:web:d9167078f6cc329d6fe2a6",
-  measurementId: "G-R9W2W9PHSE"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyBDEuWHmgGHHti1G8I-qVOt3bhcdUT6_EM",
+      authDomain: "edu-pdf-platform.firebaseapp.com",
+      projectId: "edu-pdf-platform",
+      storageBucket: "edu-pdf-platform.firebasestorage.app",
+      messagingSenderId: "15898563667",
+      appId: "1:15898563667:web:d9167078f6cc329d6fe2a6",
+      measurementId: "G-R9W2W9PHSE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
 
     const PAGE_TYPE = "Notes";
     let allItems = [];
@@ -664,379 +673,433 @@ const firebaseConfig = {
     const cardsGrid = document.getElementById("cards-grid");
     const resultsCount = document.getElementById("results-count");
 
-    // Check placeholder config
-    if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-      resultsCount.textContent = "Firebase not configured yet.";
-      cardsGrid.innerHTML = `<div class="empty-state">Paste your <strong>firebaseConfig</strong> inside <code>notes.html</code> to connect your database.</div>`;
-    } else {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-      const auth = getAuth(app);
+    // Auth State Listener
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        document.body.classList.add("is-admin");
+        adminPanel.classList.add("visible");
+        adminEmailBadge.textContent = `Logged in: ${user.email}`;
+        authBtn.textContent = "🚪 Logout";
+      } else {
+        document.body.classList.remove("is-admin");
+        adminPanel.classList.remove("visible");
+        authBtn.textContent = "🔒 Admin Login";
+      }
+    });
 
-      // Auth State Listener
-      onAuthStateChanged(auth, (user) => {
-        currentUser = user;
-        if (user) {
-          document.body.classList.add("is-admin");
-          adminPanel.classList.add("visible");
-          adminEmailBadge.textContent = `Logged in: ${user.email}`;
-          authBtn.textContent = "🚪 Logout";
-        } else {
-          document.body.classList.remove("is-admin");
-          adminPanel.classList.remove("visible");
-          authBtn.textContent = "🔒 Admin Login";
-        }
-      });
-
-      // Auth Button Click
-      authBtn.addEventListener("click", async () => {
-        if (currentUser) {
-          await signOut(auth);
-        } else {
-          loginError.textContent = "";
-          loginModal.classList.add("open");
-        }
-      });
-
-      document.getElementById("close-modal-btn").addEventListener("click", () => {
-        loginModal.classList.remove("open");
-      });
-
-      loginForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
+    // Auth Button Click
+    authBtn.addEventListener("click", async () => {
+      if (currentUser) {
+        await signOut(auth);
+      } else {
         loginError.textContent = "";
-        const email = document.getElementById("login-email").value.trim();
-        const password = document.getElementById("login-password").value;
-        try {
-          await signInWithEmailAndPassword(auth, email, password);
-          loginModal.classList.remove("open");
-          loginForm.reset();
-        } catch (err) {
-          loginError.textContent = "Login failed: " + err.message;
+        loginModal.classList.add("open");
+      }
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => {
+      loginModal.classList.remove("open");
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        loginModal.classList.remove("open");
+        loginForm.reset();
+      } catch (err) {
+        loginError.textContent = "Login failed: " + err.message;
+      }
+    });
+
+    // Helper: Extract Google Drive File ID
+    function extractDriveId(url) {
+      if (!url) return null;
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : null;
+    }
+
+    function getThumbnailUrl(item) {
+      if (item.coverUrl && item.coverUrl.trim()) return item.coverUrl.trim();
+      const driveId = extractDriveId(item.pdfUrl);
+      if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w800`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400'><rect width='100%' height='100%' fill='#e2e8f0'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#475569' font-family='sans-serif' font-size='20' font-weight='bold'>PDF Notes</text></svg>`
+      );
+    }
+
+    // Load Notes from Firestore
+    async function loadItems() {
+      resultsCount.textContent = "Loading notes...";
+      try {
+        const q = query(collection(db, "materials"), where("type", "==", PAGE_TYPE));
+        const snapshot = await getDocs(q);
+        allItems = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        allItems.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+        populateFilterDropdowns();
+        renderCards();
+      } catch (err) {
+        resultsCount.textContent = "Error loading notes.";
+        cardsGrid.innerHTML = `<div class="empty-state">Error: ${err.message}</div>`;
+      }
+    }
+
+    // Auto-populate Filter Dropdowns
+    function populateFilterDropdowns() {
+      const fields = [
+        { id: "filter-class", key: "class", label: "All Classes" },
+        { id: "filter-subject", key: "subject", label: "All Subjects" },
+        { id: "filter-language", key: "language", label: "All Languages" },
+        { id: "filter-publication", key: "publication", label: "All Sources" },
+        { id: "filter-year", key: "year", label: "All Years" }
+      ];
+
+      fields.forEach(({ id, key, label }) => {
+        const select = document.getElementById(id);
+        const currentVal = select.value;
+        const values = [...new Set(allItems.map((i) => (i[key] || "").trim()).filter(Boolean))].sort();
+        select.innerHTML = `<option value="">${label}</option>` +
+          values.map((v) => `<option value="${v}">${v}</option>`).join("");
+        select.value = values.includes(currentVal) ? currentVal : "";
+      });
+    }
+
+    // Filter & Render Cards
+    function renderCards() {
+      const search = document.getElementById("filter-search").value.trim().toLowerCase();
+      const fClass = document.getElementById("filter-class").value;
+      const fSubject = document.getElementById("filter-subject").value;
+      const fLang = document.getElementById("filter-language").value;
+      const fPub = document.getElementById("filter-publication").value;
+      const fYear = document.getElementById("filter-year").value;
+
+      const filtered = allItems.filter((item) => {
+        if (fClass && item.class !== fClass) return false;
+        if (fSubject && item.subject !== fSubject) return false;
+        if (fLang && item.language !== fLang) return false;
+        if (fPub && item.publication !== fPub) return false;
+        if (fYear && String(item.year) !== fYear) return false;
+        if (search) {
+          const hay = `${item.title} ${item.class} ${item.subject} ${item.language} ${item.publication} ${item.year}`.toLowerCase();
+          if (!hay.includes(search)) return false;
         }
+        return true;
       });
 
-      // Helper: Extract Google Drive File ID
-      function extractDriveId(url) {
-        if (!url) return null;
-        const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-        return match ? match[1] : null;
+      resultsCount.textContent = `Showing ${filtered.length} of ${allItems.length} note(s)`;
+
+      if (filtered.length === 0) {
+        cardsGrid.innerHTML = `<div class="empty-state">No study notes match your current filters.</div>`;
+        return;
       }
 
-      function getThumbnailUrl(item) {
-        if (item.coverUrl && item.coverUrl.trim()) return item.coverUrl.trim();
-        const driveId = extractDriveId(item.pdfUrl);
-        if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w800`;
-        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
-          `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400'><rect width='100%' height='100%' fill='#e2e8f0'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#475569' font-family='sans-serif' font-size='20' font-weight='bold'>PDF Notes</text></svg>`
-        );
-      }
-
-      // Load Notes from Firestore
-      async function loadItems() {
-        resultsCount.textContent = "Loading notes...";
-        try {
-          const q = query(collection(db, "materials"), where("type", "==", PAGE_TYPE));
-          const snapshot = await getDocs(q);
-          allItems = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-          allItems.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
-          populateFilterDropdowns();
-          renderCards();
-        } catch (err) {
-          resultsCount.textContent = "Error loading notes.";
-          cardsGrid.innerHTML = `<div class="empty-state">Error: ${err.message}</div>`;
-        }
-      }
-
-      // Auto-populate Filter Dropdowns
-      function populateFilterDropdowns() {
-        const fields = [
-          { id: "filter-class", key: "class", label: "All Classes" },
-          { id: "filter-subject", key: "subject", label: "All Subjects" },
-          { id: "filter-language", key: "language", label: "All Languages" },
-          { id: "filter-publication", key: "publication", label: "All Sources" },
-          { id: "filter-year", key: "year", label: "All Years" }
-        ];
-
-        fields.forEach(({ id, key, label }) => {
-          const select = document.getElementById(id);
-          const currentVal = select.value;
-          const values = [...new Set(allItems.map((i) => (i[key] || "").trim()).filter(Boolean))].sort();
-          select.innerHTML = `<option value="">${label}</option>` +
-            values.map((v) => `<option value="${v}">${v}</option>`).join("");
-          select.value = values.includes(currentVal) ? currentVal : "";
-        });
-      }
-
-      // Filter & Render Cards
-      function renderCards() {
-        const search = document.getElementById("filter-search").value.trim().toLowerCase();
-        const fClass = document.getElementById("filter-class").value;
-        const fSubject = document.getElementById("filter-subject").value;
-        const fLang = document.getElementById("filter-language").value;
-        const fPub = document.getElementById("filter-publication").value;
-        const fYear = document.getElementById("filter-year").value;
-
-        const filtered = allItems.filter((item) => {
-          if (fClass && item.class !== fClass) return false;
-          if (fSubject && item.subject !== fSubject) return false;
-          if (fLang && item.language !== fLang) return false;
-          if (fPub && item.publication !== fPub) return false;
-          if (fYear && String(item.year) !== fYear) return false;
-          if (search) {
-            const hay = `${item.title} ${item.class} ${item.subject} ${item.language} ${item.publication} ${item.year}`.toLowerCase();
-            if (!hay.includes(search)) return false;
-          }
-          return true;
-        });
-
-        resultsCount.textContent = `Showing ${filtered.length} of ${allItems.length} note(s)`;
-
-        if (filtered.length === 0) {
-          cardsGrid.innerHTML = `<div class="empty-state">No study notes match your current filters.</div>`;
-          return;
-        }
-
-        cardsGrid.innerHTML = filtered.map((item) => {
-          const thumb = getThumbnailUrl(item);
-          return `
-            <article class="pdf-card">
-              <a class="thumb-link" href="${item.pdfUrl}" target="_blank" rel="noopener noreferrer" title="Open PDF">
-                <img src="${thumb}" alt="${item.title}" loading="lazy" />
-                <div class="thumb-overlay">📄 Open PDF</div>
-              </a>
-              <div class="card-body">
-                <h3 class="card-title">${item.title}</h3>
-                <div class="meta-tags">
-                  ${item.class ? `<span class="tag class-tag">${item.class}</span>` : ""}
-                  ${item.subject ? `<span class="tag">${item.subject}</span>` : ""}
-                  ${item.language ? `<span class="tag">${item.language}</span>` : ""}
-                  ${item.publication ? `<span class="tag">${item.publication}</span>` : ""}
-                  ${item.year ? `<span class="tag">${item.year}</span>` : ""}
-                </div>
-                <div class="card-footer">
-                  <a href="${item.pdfUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-sm">Open PDF</a>
-                  <div class="admin-card-btns">
-                    <button class="btn btn-outline btn-sm edit-btn" data-id="${item.id}">Edit</button>
-                    <button class="btn btn-danger btn-sm delete-btn" data-id="${item.id}">Delete</button>
-                  </div>
+      cardsGrid.innerHTML = filtered.map((item) => {
+        const thumb = getThumbnailUrl(item);
+        return `
+          <article class="pdf-card">
+            <a class="thumb-link" href="${item.pdfUrl}" target="_blank" rel="noopener noreferrer" title="Open PDF">
+              <img src="${thumb}" alt="${item.title}" loading="lazy" />
+              <div class="thumb-overlay">📄 Open PDF</div>
+            </a>
+            <div class="card-body">
+              <h3 class="card-title">${item.title}</h3>
+              <div class="meta-tags">
+                ${item.class ? `<span class="tag class-tag">${item.class}</span>` : ""}
+                ${item.subject ? `<span class="tag">${item.subject}</span>` : ""}
+                ${item.language ? `<span class="tag">${item.language}</span>` : ""}
+                ${item.publication ? `<span class="tag">${item.publication}</span>` : ""}
+                ${item.year ? `<span class="tag">${item.year}</span>` : ""}
+              </div>
+              <div class="card-footer">
+                <a href="${item.pdfUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-sm">Open PDF</a>
+                <div class="admin-card-btns">
+                  <button class="btn btn-outline btn-sm edit-btn" data-id="${item.id}">Edit</button>
+                  <button class="btn btn-danger btn-sm delete-btn" data-id="${item.id}">Delete</button>
                 </div>
               </div>
-            </article>
-          `;
-        }).join("");
+            </div>
+          </article>
+        `;
+      }).join("");
 
-        // Attach Edit / Delete Listeners
-        document.querySelectorAll(".edit-btn").forEach((btn) => {
-          btn.addEventListener("click", () => startEdit(btn.dataset.id));
-        });
-        document.querySelectorAll(".delete-btn").forEach((btn) => {
-          btn.addEventListener("click", () => handleDelete(btn.dataset.id));
-        });
-      }
-
-      // Filter Event Listeners
-      ["filter-search", "filter-class", "filter-subject", "filter-language", "filter-publication", "filter-year"].forEach((id) => {
-        document.getElementById(id).addEventListener("input", renderCards);
-        document.getElementById(id).addEventListener("change", renderCards);
+      // Attach Edit / Delete Listeners
+      document.querySelectorAll(".edit-btn").forEach((btn) => {
+        btn.addEventListener("click", () => startEdit(btn.dataset.id));
       });
-
-      document.getElementById("reset-filters-btn").addEventListener("click", () => {
-        ["filter-search", "filter-class", "filter-subject", "filter-language", "filter-publication", "filter-year"].forEach((id) => {
-          document.getElementById(id).value = "";
-        });
-        renderCards();
+      document.querySelectorAll(".delete-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleDelete(btn.dataset.id));
       });
-
-      // Add / Edit Form Submit
-      const form = document.getElementById("notes-form");
-      const editDocIdInput = document.getElementById("edit-doc-id");
-      const formHeading = document.getElementById("form-heading");
-      const saveBtn = document.getElementById("save-btn");
-      const cancelEditBtn = document.getElementById("cancel-edit-btn");
-
-      function resetFormMode() {
-        form.reset();
-        editDocIdInput.value = "";
-        formHeading.textContent = "Add New Study Note";
-        saveBtn.textContent = "➕ Save Note";
-        cancelEditBtn.style.display = "none";
-      }
-
-      cancelEditBtn.addEventListener("click", resetFormMode);
-
-      function startEdit(id) {
-        const item = allItems.find((i) => i.id === id);
-        if (!item) return;
-        editDocIdInput.value = item.id;
-        document.getElementById("f-title").value = item.title || "";
-        document.getElementById("f-class").value = item.class || "";
-        document.getElementById("f-subject").value = item.subject || "";
-        document.getElementById("f-language").value = item.language || "";
-        document.getElementById("f-publication").value = item.publication || "";
-        document.getElementById("f-year").value = item.year || "";
-        document.getElementById("f-pdfUrl").value = item.pdfUrl || "";
-        document.getElementById("f-coverUrl").value = item.coverUrl || "";
-
-        formHeading.textContent = "Edit Study Note";
-        saveBtn.textContent = "💾 Update Note";
-        cancelEditBtn.style.display = "inline-flex";
-        adminPanel.scrollIntoView({ behavior: "smooth" });
-      }
-
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        adminStatus.className = "status-msg";
-        adminStatus.textContent = "Saving...";
-
-        const payload = {
-          type: PAGE_TYPE,
-          title: document.getElementById("f-title").value.trim(),
-          class: document.getElementById("f-class").value.trim(),
-          subject: document.getElementById("f-subject").value.trim(),
-          language: document.getElementById("f-language").value.trim(),
-          publication: document.getElementById("f-publication").value.trim(),
-          year: document.getElementById("f-year").value.trim(),
-          pdfUrl: document.getElementById("f-pdfUrl").value.trim(),
-          coverUrl: document.getElementById("f-coverUrl").value.trim(),
-          updatedAt: serverTimestamp()
-        };
-
-        try {
-          const editId = editDocIdInput.value;
-          if (editId) {
-            await updateDoc(doc(db, "materials", editId), payload);
-            adminStatus.textContent = "✅ Study note updated successfully.";
-          } else {
-            payload.createdAt = serverTimestamp();
-            await addDoc(collection(db, "materials"), payload);
-            adminStatus.textContent = "✅ Study note added successfully.";
-          }
-          resetFormMode();
-          await loadItems();
-        } catch (err) {
-          adminStatus.className = "status-msg error";
-          adminStatus.textContent = "Error saving: " + err.message;
-        }
-      });
-
-      // Delete Note
-      async function handleDelete(id) {
-        if (!confirm("Are you sure you want to delete this study note?")) return;
-        try {
-          await deleteDoc(doc(db, "materials", id));
-          adminStatus.className = "status-msg";
-          adminStatus.textContent = "🗑️ Study note deleted.";
-          await loadItems();
-        } catch (err) {
-          adminStatus.className = "status-msg error";
-          adminStatus.textContent = "Error deleting: " + err.message;
-        }
-      }
-
-      // Download CSV Template
-      document.getElementById("download-template-btn").addEventListener("click", () => {
-        const csvContent =
-          "Title,Class,Subject,Language,Publication,Year,PDF_URL,Cover_URL\n" +
-          "\"Ch 12: Electricity Quick Notes\",\"Class 10\",\"Science\",\"English\",\"Self\",\"2026\",\"https://drive.google.com/file/d/YOUR_FILE_ID/view\",\"\"\n";
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "notes_template.csv";
-        link.click();
-      });
-
-      // Simple RFC-4180 CSV Row Parser
-      function parseCSVLine(line) {
-        const result = [];
-        let current = "";
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const char = line[i];
-          if (char === '"' && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === "," && !inQuotes) {
-            result.push(current.trim());
-            current = "";
-          } else {
-            current += char;
-          }
-        }
-        result.push(current.trim());
-        return result;
-      }
-
-      // CSV Bulk Import with Duplicate Skipping
-      document.getElementById("upload-csv-btn").addEventListener("click", async () => {
-        const fileInput = document.getElementById("csv-file-input");
-        const file = fileInput.files[0];
-        if (!file) {
-          adminStatus.className = "status-msg error";
-          adminStatus.textContent = "Please select a CSV file first.";
-          return;
-        }
-
-        adminStatus.className = "status-msg";
-        adminStatus.textContent = "Importing CSV...";
-
-        const text = await file.text();
-        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        if (lines.length < 2) {
-          adminStatus.className = "status-msg error";
-          adminStatus.textContent = "CSV file has no data rows.";
-          return;
-        }
-
-        const existingKeys = new Set(
-          allItems.map((i) => `${(i.title || "").toLowerCase()}|${(i.class || "").toLowerCase()}|${(i.subject || "").toLowerCase()}`)
-        );
-
-        let added = 0;
-        let skipped = 0;
-
-        for (let i = 1; i < lines.length; i++) {
-          const cols = parseCSVLine(lines[i]);
-          const [title, cls, subject, language, publication, year, pdfUrl, coverUrl] = cols;
-          if (!title || !pdfUrl) {
-            skipped++;
-            continue;
-          }
-
-          const key = `${title.toLowerCase()}|${(cls || "").toLowerCase()}|${(subject || "").toLowerCase()}`;
-          if (existingKeys.has(key)) {
-            skipped++;
-            continue;
-          }
-
-          await addDoc(collection(db, "materials"), {
-            type: PAGE_TYPE,
-            title,
-            class: cls || "",
-            subject: subject || "",
-            language: language || "",
-            publication: publication || "",
-            year: year || "",
-            pdfUrl,
-            coverUrl: coverUrl || "",
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
-          });
-
-          existingKeys.add(key);
-          added++;
-        }
-
-        fileInput.value = "";
-        adminStatus.textContent = `✅ Import complete: ${added} added, ${skipped} skipped (duplicates or invalid rows).`;
-        await loadItems();
-      });
-
-      // Initial Load
-      loadItems();
     }
+
+    // Filter Event Listeners
+    ["filter-search", "filter-class", "filter-subject", "filter-language", "filter-publication", "filter-year"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderCards);
+      document.getElementById(id).addEventListener("change", renderCards);
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      ["filter-search", "filter-class", "filter-subject", "filter-language", "filter-publication", "filter-year"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      renderCards();
+    });
+
+    // Resize & compress uploaded image to a small Base64 string for Firestore
+    function compressImage(file, maxWidth = 400, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Thumbnail file upload & preview handlers
+    const coverFileInput = document.getElementById("f-coverFile");
+    const coverUrlInput = document.getElementById("f-coverUrl");
+    const coverPreviewWrap = document.getElementById("cover-preview-wrap");
+    const coverPreviewImg = document.getElementById("cover-preview");
+    const removeCoverBtn = document.getElementById("remove-cover-btn");
+
+    function updateCoverPreview(src) {
+      if (src) {
+        coverPreviewImg.src = src;
+        coverPreviewWrap.style.display = "flex";
+      } else {
+        coverPreviewImg.src = "";
+        coverPreviewWrap.style.display = "none";
+      }
+    }
+
+    coverFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const compressedBase64 = await compressImage(file);
+        coverUrlInput.value = compressedBase64;
+        updateCoverPreview(compressedBase64);
+      } catch (err) {
+        adminStatus.className = "status-msg error";
+        adminStatus.textContent = "Could not process image: " + err.message;
+      }
+    });
+
+    removeCoverBtn.addEventListener("click", () => {
+      coverFileInput.value = "";
+      coverUrlInput.value = "";
+      updateCoverPreview("");
+    });
+
+    // Add / Edit Form Submit
+    const form = document.getElementById("notes-form");
+    const editDocIdInput = document.getElementById("edit-doc-id");
+    const formHeading = document.getElementById("form-heading");
+    const saveBtn = document.getElementById("save-btn");
+    const cancelEditBtn = document.getElementById("cancel-edit-btn");
+
+    function resetFormMode() {
+      form.reset();
+      editDocIdInput.value = "";
+      coverUrlInput.value = "";
+      coverFileInput.value = "";
+      updateCoverPreview("");
+      formHeading.textContent = "Add New Study Note";
+      saveBtn.textContent = "➕ Save Note";
+      cancelEditBtn.style.display = "none";
+    }
+
+    cancelEditBtn.addEventListener("click", resetFormMode);
+
+    function startEdit(id) {
+      const item = allItems.find((i) => i.id === id);
+      if (!item) return;
+      editDocIdInput.value = item.id;
+      document.getElementById("f-title").value = item.title || "";
+      document.getElementById("f-class").value = item.class || "";
+      document.getElementById("f-subject").value = item.subject || "";
+      document.getElementById("f-language").value = item.language || "";
+      document.getElementById("f-publication").value = item.publication || "";
+      document.getElementById("f-year").value = item.year || "";
+      document.getElementById("f-pdfUrl").value = item.pdfUrl || "";
+      coverUrlInput.value = item.coverUrl || "";
+      coverFileInput.value = "";
+      updateCoverPreview(item.coverUrl || "");
+
+      formHeading.textContent = "Edit Study Note";
+      saveBtn.textContent = "💾 Update Note";
+      cancelEditBtn.style.display = "inline-flex";
+      adminPanel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      adminStatus.className = "status-msg";
+      adminStatus.textContent = "Saving...";
+
+      const payload = {
+        type: PAGE_TYPE,
+        title: document.getElementById("f-title").value.trim(),
+        class: document.getElementById("f-class").value.trim(),
+        subject: document.getElementById("f-subject").value.trim(),
+        language: document.getElementById("f-language").value.trim(),
+        publication: document.getElementById("f-publication").value.trim(),
+        year: document.getElementById("f-year").value.trim(),
+        pdfUrl: document.getElementById("f-pdfUrl").value.trim(),
+        coverUrl: coverUrlInput.value.trim(),
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        const editId = editDocIdInput.value;
+        if (editId) {
+          await updateDoc(doc(db, "materials", editId), payload);
+          adminStatus.textContent = "✅ Study note updated successfully.";
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, "materials"), payload);
+          adminStatus.textContent = "✅ Study note added successfully.";
+        }
+        resetFormMode();
+        await loadItems();
+      } catch (err) {
+        adminStatus.className = "status-msg error";
+        adminStatus.textContent = "Error saving: " + err.message;
+      }
+    });
+
+    // Delete Note
+    async function handleDelete(id) {
+      if (!confirm("Are you sure you want to delete this study note?")) return;
+      try {
+        await deleteDoc(doc(db, "materials", id));
+        adminStatus.className = "status-msg";
+        adminStatus.textContent = "🗑️ Study note deleted.";
+        await loadItems();
+      } catch (err) {
+        adminStatus.className = "status-msg error";
+        adminStatus.textContent = "Error deleting: " + err.message;
+      }
+    }
+
+    // Download CSV Template
+    document.getElementById("download-template-btn").addEventListener("click", () => {
+      const csvContent =
+        "Title,Class,Subject,Language,Publication,Year,PDF_URL,Cover_URL\n" +
+        "\"Ch 12: Electricity Quick Notes\",\"Class 10\",\"Science\",\"English\",\"Self\",\"2026\",\"https://drive.google.com/file/d/YOUR_FILE_ID/view\",\"\"\n";
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "notes_template.csv";
+      link.click();
+    });
+
+    // Simple RFC-4180 CSV Row Parser
+    function parseCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"' && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    // CSV Bulk Import with Duplicate Skipping
+    document.getElementById("upload-csv-btn").addEventListener("click", async () => {
+      const fileInput = document.getElementById("csv-file-input");
+      const file = fileInput.files[0];
+      if (!file) {
+        adminStatus.className = "status-msg error";
+        adminStatus.textContent = "Please select a CSV file first.";
+        return;
+      }
+
+      adminStatus.className = "status-msg";
+      adminStatus.textContent = "Importing CSV...";
+
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        adminStatus.className = "status-msg error";
+        adminStatus.textContent = "CSV file has no data rows.";
+        return;
+      }
+
+      const existingKeys = new Set(
+        allItems.map((i) => `${(i.title || "").toLowerCase()}|${(i.class || "").toLowerCase()}|${(i.subject || "").toLowerCase()}`)
+      );
+
+      let added = 0;
+      let skipped = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i]);
+        const [title, cls, subject, language, publication, year, pdfUrl, coverUrl] = cols;
+        if (!title || !pdfUrl) {
+          skipped++;
+          continue;
+        }
+
+        const key = `${title.toLowerCase()}|${(cls || "").toLowerCase()}|${(subject || "").toLowerCase()}`;
+        if (existingKeys.has(key)) {
+          skipped++;
+          continue;
+        }
+
+        await addDoc(collection(db, "materials"), {
+          type: PAGE_TYPE,
+          title,
+          class: cls || "",
+          subject: subject || "",
+          language: language || "",
+          publication: publication || "",
+          year: year || "",
+          pdfUrl,
+          coverUrl: coverUrl || "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+
+        existingKeys.add(key);
+        added++;
+      }
+
+      fileInput.value = "";
+      adminStatus.textContent = `✅ Import complete: ${added} added, ${skipped} skipped (duplicates or invalid rows).`;
+      await loadItems();
+    });
+
+    // Initial Load
+    loadItems();
   </script>
 </body>
 </html>
